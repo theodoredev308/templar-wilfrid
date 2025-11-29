@@ -32,13 +32,13 @@ If `num_proc <= 0`, 75% of CPU cores will be used. You may adjust it to any desi
 
 ```bash
 # Configure R2 access
-export AWS_ACCESS_KEY_ID=a796d0b0f5601b4e6e5d55c445bc4088
-export AWS_SECRET_ACCESS_KEY=ae4ffa21d265fd928e2f47a809ca96efcc56a1a59d40979fa5081d9c6dfadf57
+export AWS_ACCESS_KEY_ID=e70cd26850f697479bbb5fd9413713f4
+export AWS_SECRET_ACCESS_KEY=11e3364d6ef70e44d671863fb6de32d474aa6220fa2c9c3df45c5e012ebfbda3
 ENDPOINT="https://c17ae32eab2883094481526a22e0dfa1.r2.cloudflarestorage.com"
 
 # Install AWS CLI and download
 pip install awscli
-aws s3 --endpoint-url "$ENDPOINT" sync "s3://pretokenized-dataset/" <DATA_ROOT>
+aws s3 --endpoint-url "$ENDPOINT" sync "s3://pretokenized-dataset/" tokenized
 ```
 
 ### Step 2: Consolidate shards

@@ -19,7 +19,7 @@ The Shared Sharded dataset is based on the [mlfoundations/dclm-baseline-1.0-parq
 For the fastest training, our optimized version includes:
 
 - Pretokenized numpy arrays in .npy files
-- Array slicing provided via .bin files
+- Sample ID arrays provided via .npy files
 
 ## System Requirements
 
@@ -43,9 +43,9 @@ Append the following env keys:
 
 ```bash
 R2_DATASET_ACCOUNT_ID=8af7f92a8a0661cf7f1ac0420c932980
-R2_DATASET_BUCKET_NAME=gemma-migration
-R2_DATASET_READ_ACCESS_KEY_ID=a733fac6c32a549e0d48f9f7cf67d758
-R2_DATASET_READ_SECRET_ACCESS_KEY=f50cab456587f015ad21c48c3e23c7ff0e6f1ad5a22c814c3a50d1a4b7c76bb9
+R2_DATASET_BUCKET_NAME=mixed-dataset-migration
+R2_DATASET_READ_ACCESS_KEY_ID=e70cd26850f697479bbb5fd9413713f4
+R2_DATASET_READ_SECRET_ACCESS_KEY=11e3364d6ef70e44d671863fb6de32d474aa6220fa2c9c3df45c5e012ebfbda3
 DATASET_BINS_PATH="tokenized/"
 ```
 
