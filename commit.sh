@@ -1,1 +1,1 @@
-python3 neurons/commit.py --wallet.name multisig-jjpes-atel --wallet.hotkey hotb --netuid 3
+python3 neurons/commit.py --wallet.name multisig-jjpes-atel --wallet.hotkey hote --netuid 3

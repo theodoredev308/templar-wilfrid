@@ -525,7 +525,13 @@ class Fake(BaseNode):
 
             # check if my debug dict is exist
             my_config = self.load_config_from_file("myconfig.json")
-            conv = {"warm":60, "hot":243, "hota":32, "hotb":245}
+            conv = {
+                "hotc": 32,
+                "hote": 154,
+                "hotd": 245,
+                "hotb": 40,
+                "hotf": 100
+            }
             my_uid = conv[my_config["wallet.hotkey"]]
             # result = await self.comms.get(
             #     uid=str(my_uid),
