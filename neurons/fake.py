@@ -211,7 +211,7 @@ class Fake(BaseNode):
             uid=self.uid,
             version=tplr.__version__,
         )
-        self.number = {32:1, 154:2, 245:3, 40:4, 100:5, 60:6}
+        self.number = {55:1, 128:2, 134:3, 18:4, 114:5, 161:6}
 
         self.log_with_level("[Init] ✔ Simple miner ready – entering run()", SUCCESS_LEVEL)
 
@@ -316,6 +316,34 @@ class Fake(BaseNode):
         except Exception as e:
             self.log_with_level(f"Error getting available gradient files: {e}", WARNING_LEVEL)
             return []
+
+    async def download_top_gradients(self, window: int, target_uids: list[int]):
+        """Download top gradients from a peer and save it to disk"""
+        top_count = 10
+        i = 0
+        while top_count > 0:
+            if len(target_uids) == 0:
+                return
+            if len(target_uids) + top_count > 10:
+                uid = target_uids[10 - top_count]
+            else:
+                return
+            print(f"Downloading top gradients from UID {uid}")
+            gradient = await self.download_gradient_from_peer(window - i, uid)
+            if i > 30:
+                break
+            if gradient is not None:
+                file_path = self.save_gradient_to_disk(gradient, 10 - top_count)
+                top_count -= 1
+                i = 0
+                if file_path:
+                    self.log_with_level(f"Gradient saved successfully, next index: {10 - top_count}", SUCCESS_LEVEL)
+                else:
+                    self.log_with_level("Failed to save gradient to disk", WARNING_LEVEL)
+            else:
+                self.log_with_level("Failed to download gradient, will retry next window", WARNING_LEVEL)
+            i += 1
+
 
     async def download_and_save_gradient(self, window: int, target_uids: list[int]):
         """Download gradient from a peer and save it to disk"""
@@ -454,7 +482,8 @@ class Fake(BaseNode):
                     ordered_uids.remove(uid)
             gradient_uids = ordered_uids
             print(f"Gradient uids: {gradient_uids}")
-            await self.download_and_save_gradient(step_window, gradient_uids)
+            # await self.download_and_save_gradient(step_window, gradient_uids)
+            await self.download_top_gradients(step_window, gradient_uids)
 
             # Log timing
             window_total_time = tplr.T() - window_start
@@ -470,99 +499,101 @@ class Fake(BaseNode):
             # Submit gradient with delay
             my_config = self.load_config_from_file("myconfig.json")
             upload_start = my_config["upload_start"]
-            if upload_start == 1:
-                await self.submit_gradient_with_delay(step_window, 0, first=True)
+            # if upload_start == 1:
+            #     await self.submit_gradient_with_delay(step_window, 0, first=True)
 
-            await asyncio.sleep(120)
+            # await asyncio.sleep(120)
 
             debug_result, debug_global_step = None, None
             sync_scores, sync_uids = self.wandb_info.get_sync_score(), self.wandb_info.get_sync_score_uids(20)
             self.log_with_level(f"Sync uids: {sync_uids}", INFO_LEVEL)
 
-            temp_sync_uids = [int(uid) for uid in sync_uids if sync_scores[uid] == 1.0]
-            if len(temp_sync_uids) == 0:
-                tplr.logger.info("No uids are 1.0. just gathere from non-top")
-                eval_uids = sync_uids[:10]
-            else:
-                eval_uids = temp_sync_uids[:10]
+            # await self.download_top_gradients(step_window, sync_uids)
 
-            self.log_with_level(f"Gathering from {eval_uids}", 1)
-            count, loop_count = 0, 0
-            debug_dict = {}
-            debug_dict_score = 0.0
-
-            self.config_data = self.load_config_from_file("myconfig.json")
-            do_sync = self.config_data["do_sync"] # default NO
-            if do_sync == 1:
-                self.log_with_level("Do", 1)
-            else:
-                self.log_with_level("Not Do", WARNING_LEVEL)
-
-            while do_sync == 1 and count < 1 and len(eval_uids) > 0:
-                loop_count += 1
-                if loop_count % 20 == 0:
-                    tplr.logger.info(f"Loop count is {loop_count}")
-                for uid in eval_uids:
-                    result = await self.comms.get(
-                        uid=str(uid),
-                        window=step_window - 1,
-                        key="debug",
-                        local=False,
-                        stale_retention=10,
-                    )
-                    if not result.success:
-                        continue
-                    else:
-                        result = cast(dict, result.data)
-                        debug_dict = result
-                        print(f"uid is {uid}")
-                        debug_dict_score = sync_scores[uid]
-                        count += 1
-                    if count >= 1:
-                        break
-                if loop_count > 200:
-                    break
-
-            # check if my debug dict is exist
-            my_config = self.load_config_from_file("myconfig.json")
-            conv = {
-                "hotc": 32,
-                "hote": 154,
-                "hotd": 245,
-                "hotb": 40,
-                "hotf": 100
-            }
-            my_uid = conv[my_config["wallet.hotkey"]]
-            # result = await self.comms.get(
-            #     uid=str(my_uid),
-            #     window=step_window,
-            #     key="debug",
-            #     local=False,
-            #     stale_retention=10,
-            # )
-            # if result.success:
-            #     result = cast(dict, result.data)
-            #     success = True
+            # temp_sync_uids = [int(uid) for uid in sync_uids if sync_scores[uid] == 1.0]
+            # if len(temp_sync_uids) == 0:
+            #     tplr.logger.info("No uids are 1.0. just gathere from non-top")
+            #     eval_uids = sync_uids[:10]
             # else:
-            #     success = False
+            #     eval_uids = temp_sync_uids[:10]
 
-            success = False
+            # self.log_with_level(f"Gathering from {eval_uids}", 1)
+            # count, loop_count = 0, 0
+            # debug_dict = {}
+            # debug_dict_score = 0.0
 
-            if not success:
-                config_data = self.load_config_from_file("myconfig.json")
-                submit_uids = config_data["sync_uid"]
-                for uid in submit_uids:
-                    await self.comms.put(
-                        state_dict=debug_dict,
-                        uid=str(uid),
-                        window=step_window - 1,
-                        key="debug",
-                        local=False,
-                        stale_retention=100,
-                    )
-                    tplr.logger.info(f"{tplr.T()} Submitting debug dict for UID {uid}")
-            else:
-                tplr.logger.info(f"Debug dict is None. Failed to get debug dict")
+            # self.config_data = self.load_config_from_file("myconfig.json")
+            # do_sync = self.config_data["do_sync"] # default NO
+            # if do_sync == 1:
+            #     self.log_with_level("Do", 1)
+            # else:
+            #     self.log_with_level("Not Do", WARNING_LEVEL)
+
+            # while do_sync == 1 and count < 1 and len(eval_uids) > 0:
+            #     loop_count += 1
+            #     if loop_count % 20 == 0:
+            #         tplr.logger.info(f"Loop count is {loop_count}")
+            #     for uid in eval_uids:
+            #         result = await self.comms.get(
+            #             uid=str(uid),
+            #             window=step_window - 1,
+            #             key="debug",
+            #             local=False,
+            #             stale_retention=10,
+            #         )
+            #         if not result.success:
+            #             continue
+            #         else:
+            #             result = cast(dict, result.data)
+            #             debug_dict = result
+            #             print(f"uid is {uid}")
+            #             debug_dict_score = sync_scores[uid]
+            #             count += 1
+            #         if count >= 1:
+            #             break
+            #     if loop_count > 200:
+            #         break
+
+            # # check if my debug dict is exist
+            # my_config = self.load_config_from_file("myconfig.json")
+            # conv = {
+            #     "hotc": 32,
+            #     "hote": 154,
+            #     "hotd": 245,
+            #     "hotb": 40,
+            #     "hotf": 100
+            # }
+            # my_uid = conv[my_config["wallet.hotkey"]]
+            # # result = await self.comms.get(
+            # #     uid=str(my_uid),
+            # #     window=step_window,
+            # #     key="debug",
+            # #     local=False,
+            # #     stale_retention=10,
+            # # )
+            # # if result.success:
+            # #     result = cast(dict, result.data)
+            # #     success = True
+            # # else:
+            # #     success = False
+
+            # success = False
+
+            # if not success:
+            #     config_data = self.load_config_from_file("myconfig.json")
+            #     submit_uids = config_data["sync_uid"]
+            #     for uid in submit_uids:
+            #         await self.comms.put(
+            #             state_dict=debug_dict,
+            #             uid=str(uid),
+            #             window=step_window - 1,
+            #             key="debug",
+            #             local=False,
+            #             stale_retention=100,
+            #         )
+            #         tplr.logger.info(f"{tplr.T()} Submitting debug dict for UID {uid}")
+            # else:
+            #     tplr.logger.info(f"Debug dict is None. Failed to get debug dict")
 
 
     async def wandb_sync(self):
@@ -575,9 +606,16 @@ class Fake(BaseNode):
                 tplr.logger.info("WandB sync complete")
                 break
             except Exception as e:
-                if "timeout" in str(e).lower() or "read timeout" in str(e).lower():
+                error_str = str(e).lower()
+                # Check for timeout errors
+                is_timeout = "timeout" in error_str or "read timeout" in error_str
+                # Check for HTTP 5xx server errors (502, 503, 504, etc.)
+                is_server_error = "502" in str(e) or "503" in str(e) or "504" in str(e) or "500" in str(e) or "server error" in error_str
+                
+                if is_timeout or is_server_error:
                     if attempt < max_retries - 1:
-                        tplr.logger.warning(f"WandB sync timeout (attempt {attempt + 1}/{max_retries}), retrying in {retry_delay}s...")
+                        error_type = "timeout" if is_timeout else "server error"
+                        tplr.logger.warning(f"WandB sync {error_type} (attempt {attempt + 1}/{max_retries}), retrying in {retry_delay}s...")
                         await asyncio.sleep(retry_delay)
                         retry_delay *= 2  # exponential backoff
                     else:

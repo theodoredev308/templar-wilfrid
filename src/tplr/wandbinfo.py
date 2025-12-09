@@ -3,7 +3,7 @@ import time
 
 class WanDBInfo:
     def __init__(self, entity: str, project: str, run_id: str):
-        self.api = wandb.Api()
+        self.api = wandb.Api(timeout=60, api_key="303485a85f2dea8e196c0d239cc6d658170d06ee")
 
         self.entity = entity
         self.project = project
